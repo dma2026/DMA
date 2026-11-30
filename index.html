@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="DexMimicAnything: one hand–object co-tracking controller that learns in-hand skills from human demonstrations on primitive shapes and runs zero-shot on unseen tools.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NQbvifXGjwpEJfhJbLvcFTjXaY4Eo2/9fFQdqDCXKPI=' 'sha256-6fCGFsvWgAgDsgE7FQSQbHl5mRpH8Addsa40nKX3YSM=' 'sha256-tnGkfXYzMtD7H4O4k+XRu0U2HZOl31vELG0pIoE+fg8=' 'sha256-kxFCuXoakkaWmqYzlmZ5lFTek9wl+j96Yg5h2igupf0='; style-src 'self' 'sha256-AfxNNyBq1qHNwwbQe5g+W+8m334hS8OqrBm1+Zpq7+4=' 'sha256-YC1I465BzOSRTlnS68SwhU6e+bmR1LEebqpLEiP2BcI='; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NQbvifXGjwpEJfhJbLvcFTjXaY4Eo2/9fFQdqDCXKPI=' 'sha256-6fCGFsvWgAgDsgE7FQSQbHl5mRpH8Addsa40nKX3YSM=' 'sha256-Et+UXVYIQ5c84Xq+yPENRirE0k5gNl0wB9JuihbUlgg=' 'sha256-kxFCuXoakkaWmqYzlmZ5lFTek9wl+j96Yg5h2igupf0='; style-src 'self' 'sha256-AfxNNyBq1qHNwwbQe5g+W+8m334hS8OqrBm1+Zpq7+4=' 'sha256-YC1I465BzOSRTlnS68SwhU6e+bmR1LEebqpLEiP2BcI='; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script id="segmented-player">/* A plain file GET per segment. The first file includes its initialization
    bytes, so a cold player can decode it before any other response arrives. */
 const DMASegments = (() => {
@@ -2189,8 +2189,6 @@ const ABL = {
     rows: [['Uniform', 'Every segment equally likely', 76.4, 1.0, 62.7, 5.7], ['Return-based', 'Low-return segments first', 78.3, .9, 65.1, 2.5], ['Return-based + exclusion', 'Ours', 80.4, .9, 69.7, 2.1]] },
   gate: { name: 'Reward gate',
     rows: [['Contact-aware', 'DexPoint: object reward whenever two fingers touch', 74.9, 1.4, 60.7, 6.6], ['Always-on', 'DexTrack: object reward at every frame', 78.3, 1.1, 64.9, 5.4], ['Support label × contact', 'Ours', 80.4, .9, 69.7, 2.1]] },
-  inputs: { name: 'Critic & world model',
-    rows: [['Critic points', '7.4 h', 80.8, 1.3, 70.3, 1.9], ['World-model points', '7.0 h', 79.0, 1.1, 66.7, 2.1], ['Both', '9.6 h', 78.4, 1.1, 64.8, 1.1], ['Shared embedding (ours)', '4.7 h', 79.1, .6, 71.3, 2.0]] },
   size: { name: 'Data scale',
     pts: [[1, 18.3, 1.5, 11.4, 1.7], [2.5, 22.7, 2.6, 17.6, 1.4], [5, 32.0, 1.9, 20.2, 4.4], [10, 53.6, 2.4, 34.3, 2.9], [20, 65.1, 1.6, 51.2, 7.5], [40.1, 80.4, .9, 69.7, 2.1]] },
 };
@@ -3238,7 +3236,7 @@ const objectSplitOrder = [1, 0];
   const studies = ['Simulation', 'Real-World Evaluation', 'Ablation Studies', 'Training analysis'];
   const metrics = ['Success rate', 'Object tracking', 'Hand tracking'];
   const ablations = [ABL.rep, ABL.samp, ABL.gate];
-  const trainingTopics = ['Training time', ABL.size.name, ABL.inputs.name];
+  const trainingTopics = ['Training time', ABL.size.name];
   const settings = studies.map((_, i) => ({ metric: 0, split: i === 1 ? 0 : objectSplitOrder[0] }));
   let study = 0, hour = ABL.size.pts.length - 1;
   let trendObserver;
@@ -3307,7 +3305,6 @@ const objectSplitOrder = [1, 0];
       return `With the same 34 training objects, increasing demonstrations from ${first[0]} to ${last[0]} hours raises tracking success on unseen tools from ${first[3]}% to ${last[3]}% and on seen objects from ${first[1]}% to ${last[1]}%.`;
     }
     const result = ab.rows.at(-1)[col].toFixed(1) + '%';
-    if (ab === ABL.inputs) return 'Using a shared object embedding takes 4.7 hours to train. Giving the critic or world model its own local surface points takes 7.0–9.6 hours.';
     if (ab === ABL.rep) {
       const global = ab.rows.find(r => r[0] === 'Global64')[col].toFixed(1) + '%';
       return `On ${group}, hand-guided surface points reach ${result} tracking success, compared with ${global} for points sampled across the whole object.`;
@@ -3325,12 +3322,12 @@ const objectSplitOrder = [1, 0];
     const { metric, split } = settings[study];
     const sim = study === 0, real = study === 1, training = study === 3;
     const timing = training && metric === 0;
-    const experiment = training ? [null, ABL.size, ABL.inputs][metric] : ablations[metric];
+    const experiment = training ? ABL.size : ablations[metric];
     const scale = training && experiment === ABL.size;
     const isError = sim && metric > 0;
     const options = sim ? metrics : real ? ['Success rate', 'Task progress'] : training ? trainingTopics : ablations.map(a => a.name);
     const metricName = sim || real ? options[metric] : 'Success rate';
-    const title = training ? ['Model-based RL vs. PPO', 'Demonstration data scale', 'Critic and world-model inputs'][metric]
+    const title = training ? ['Model-based RL vs. PPO', 'Demonstration data scale'][metric]
       : ['Comparison with baselines', 'Zero-Shot Tool Use', 'Ablation Studies'][study];
     const labels = real ? ['Motion tracking', 'Teleoperation'] : ['Seen objects', 'Unseen objects'];
     const tones = real ? ['blue', 'green'] : ['green', 'blue'];
@@ -3363,7 +3360,7 @@ const objectSplitOrder = [1, 0];
       const rows = sim ? SIMRES.map(r => ({ name:r.name, desc:r.desc, own:r.name==='DMA', pair:r.sr[split] }))
         : real ? REAL.map(r => ({ name: r[0], own: r === REAL.at(-1), pair: [r[2+split*2+metric]],
             play: (split ? TELE : TRACK).some(clip => clip.id === r[1]) ? () => toolsDeck.open(split,r[1]) : null }))
-        : [...experiment.rows].reverse().map(r => ({ name: r[0], desc: r === experiment.rows.at(-1) ? 'DMA' : r[1], own: r === experiment.rows.at(-1), time: experiment === ABL.inputs ? r[1] : null, pair: r.slice(2 + split * 2, 4 + split * 2) }));
+        : [...experiment.rows].reverse().map(r => ({ name: r[0], desc: r === experiment.rows.at(-1) ? 'DMA' : r[1], own: r === experiment.rows.at(-1), pair: r.slice(2 + split * 2, 4 + split * 2) }));
       chart.append(bars(rows));
     }
     const currentToolbar = dashboard.querySelector('.rx-toolbar');
